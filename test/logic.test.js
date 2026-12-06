@@ -41,8 +41,8 @@ test("status", () => {
   assert.equal(status(dorm, "2026-12-01", "dinner", now).kind, "soon");
   assert.equal(status(student, "2026-12-01", "breakfast", now).kind, "closed");
   assert.equal(status(student, "2026-12-02", "lunch", now).kind, "other");
-  // 배지는 시각 대신 남은 시간만
-  assert.equal(status(dorm, "2026-12-01", "dinner", now).label, "시작 전");
+  assert.equal(status(dorm, "2026-12-01", "dinner", now).label, "17:30 시작");
+  assert.equal(status(dorm, "2026-12-01", "dinner", at("2026-12-01", "16:43")).label, "47분 후 시작");
   assert.equal(status(dorm, "2026-12-01", "dinner", at("2026-12-01", "17:00")).label, "30분 후 시작");
   assert.equal(status(student, "2026-12-01", "lunch", at("2026-12-01", "12:00")).label, "운영 중");
   assert.equal(status(student, "2026-12-01", "lunch", at("2026-12-01", "13:15")).label, "운영 중 · 15분 남음");

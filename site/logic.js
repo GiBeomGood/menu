@@ -85,10 +85,10 @@ export function status(r, date, meal, now) {
   const h = hoursFor(r, date, meal);
   if (!h) return { kind: "closed", label: "운영 안 함" };
   if (date !== iso(now)) return { kind: "other", label: "" };
-  // 시각은 카드에 이미 있으니 배지는 '얼마나 남았는지'만
+  // 시작 1시간 전부터는 남은 분(매분 갱신), 그 전엔 시작 시각
   const t = nowMin(now);
   const [start, end] = h.map(toMin);
-  if (t < start) return { kind: "soon", label: start - t <= 60 ? `${start - t}분 후 시작` : "시작 전" };
+  if (t < start) return { kind: "soon", label: start - t <= 60 ? `${start - t}분 후 시작` : `${h[0]} 시작` };
   if (t < end) return { kind: "open", label: end - t <= 30 ? `운영 중 · ${end - t}분 남음` : "운영 중" };
   return { kind: "done", label: "운영 종료" };
 }

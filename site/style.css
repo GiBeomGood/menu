@@ -178,19 +178,24 @@ button {
 }
 
 .jump-btn {
-  padding: 4px 12px;
+  padding: 4px 14px;
   border-radius: 999px;
   font-size: 14px;
   font-weight: 500;
   color: var(--lavender);
+  background: color-mix(in srgb, var(--lavender) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--lavender) 35%, transparent);
+  transition: background 0.2s;
 }
 
 .jump-btn:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--lavender) 12%, transparent);
+  background: color-mix(in srgb, var(--lavender) 25%, transparent);
 }
 
 .jump-btn:disabled {
   color: var(--overlay0);
+  background: transparent;
+  border-color: rgb(205 214 244 / 0.08);
   cursor: default;
 }
 
@@ -428,8 +433,8 @@ button {
 
 .meal-head {
   display: flex;
-  flex-wrap: wrap; /* 좁으면 태그가 다음 줄로 */
   align-items: center;
+  white-space: nowrap; /* 한 줄 유지: 칸 최소 폭을 넉넉히 + 가로 스크롤 */
   gap: 4px 6px;
   font-size: 14px;
   color: var(--accent);
@@ -467,7 +472,7 @@ button {
 
   /* 요일 카드마다 [제목, 아침, 점심, 저녁] 행을 공유(subgrid) → 끼니 구분선이 모든 요일에서 같은 높이 */
   .week {
-    grid-template-columns: repeat(var(--n), minmax(210px, 1fr));
+    grid-template-columns: repeat(var(--n), minmax(250px, 1fr));
     row-gap: 0;
     overflow-x: auto; /* 칸이 다 안 들어가면 가로 스크롤 (가로 휠·Shift+휠) */
     padding-bottom: 6px;
