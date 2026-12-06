@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "식당 1곳의 1주치 식단",
+  "description": "data/menu/<restaurant>/<week_start>.json — 식당·주차는 경로가, 요일은 날짜가 말해주므로 본문에 넣지 않는다. 운영 안 하는 날/끼니는 키 생략.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["price", "days"],
+  "properties": {
+    "price": {
+      "description": "코너 라벨의 정가 (원). 주 단위 상수라 끼니마다 반복하지 않음. 천원의아침밥 태그가 있으면 화면에서 '5,000원 (학생 1,000원)'으로 표시",
+      "type": "object",
+      "propertyNames": { "enum": ["breakfast", "lunch", "dinner"] },
+      "additionalProperties": { "type": ["integer", "null"] }
+    },
+    "days": {
+      "type": "object",
+      "propertyNames": { "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+      "additionalProperties": {
+        "type": "object",
+        "propertyNames": { "enum": ["breakfast", "lunch", "dinner"] },
+        "additionalProperties": { "$ref": "#/$defs/meal" }
+      }
+    }
+  },
+  "$defs": {
+    "meal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kcal", "menu"],
+      "properties": {
+        "tags": { "$ref": "#/$defs/tags", "description": "배너 줄: 천원의아침밥, BNK DAY …" },
+        "kcal": { "type": ["integer", "null"] },
+        "menu": { "$ref": "#/$defs/menu" },
+        "simple": {
+          "description": "기숙사 평일 아침 간편식 (kcal 없음)",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["menu"],
+          "properties": { "tags": { "$ref": "#/$defs/tags" }, "menu": { "$ref": "#/$defs/menu" } }
+        }
+      }
+    },
+    "tags": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+    "menu": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "description": "이름 하나면 문자열, '&' '+' '*'로 묶인 이름들이면 리스트(원본 순서, 화면에서 ' · '로 연결), 태그/구성이 있으면 객체",
+        "oneOf": [
+          { "$ref": "#/$defs/name" },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name"],
+            "minProperties": 2,
+            "properties": {
+              "name": { "$ref": "#/$defs/name" },
+              "tag": { "type": "string", "description": "접두어: 한그릇) 큰) 큰그릇) 뚝배기)" },
+              "sub": {
+                "type": "array",
+                "minItems": 1,
+                "items": { "type": "string" },
+                "description": "괄호줄: 구성/재료"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "name": {
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "array", "minItems": 2, "items": { "type": "string", "minLength": 1 } }
+      ]
+    }
+  }
+}

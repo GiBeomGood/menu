@@ -1,0 +1,22 @@
+set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
+
+export PYTHONUTF8 := "1"
+
+# 목록 보기
+default:
+    @just --list
+
+# raw/*.xlsx → data/ 생성 + 포맷 검사
+build:
+    uv run build.py
+    npx prettier --check .
+
+# 전체 포맷 적용
+fmt:
+    npx prettier --write .
+
+# 빌드 → data/ 커밋 → push (매주 엑셀 넣고 이것만 실행)
+update: build
+    git add data
+    git commit -m "data: 식단 갱신"
+    git push

@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+node_modules/
+
+# 원본 엑셀은 비공개: 로컬에서만 빌드
+raw/
