@@ -29,6 +29,13 @@ jobs:
       - run: npx prettier --check .
       - run: node --test
       - run: mkdir _site && cp -r site/* _site/ && cp -r data _site/
+      # Pages는 파일을 10분간 캐시함 → CSS/JS 주소에 커밋 해시를 붙여 배포 즉시 새 파일을 받게 함
+      - name: cache busting
+        run: |
+          v=${GITHUB_SHA::7}
+          sed -i "s/style.css\"/style.css?v=$v\"/; s/app.js\"/app.js?v=$v\"/" _site/index.html
+          sed -i "s#\"./logic.js\"#\"./logic.js?v=$v\"#" _site/app.js
+          grep -c "?v=$v" _site/index.html _site/app.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

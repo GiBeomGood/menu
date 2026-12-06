@@ -323,6 +323,12 @@ button {
   border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
+/* 이름 하나(+앞의 '·')를 한 덩어리로: 안에서는 안 끊기고, 덩어리보다 칸이 좁을 때만 안에서 줄바꿈 */
+.unit {
+  display: inline-block;
+  max-width: 100%;
+}
+
 .sep {
   margin: 0 6px;
   color: var(--overlay0);

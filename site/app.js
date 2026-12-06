@@ -46,12 +46,20 @@ const esc = (s) =>
 const byId = Object.fromEntries(RESTAURANTS.map((r) => [r.id, r]));
 
 // ---------------------------------------------------------------- 조각
+/** 이름들을 '·'로 잇되, 줄바꿈은 '·' 앞에서만: [이름][<wbr>·이름][<wbr>·이름] 덩어리 단위로 끊긴다 */
+const dotted = (names) =>
+  names
+    .map(
+      (n, i) => `${i ? '<wbr><span class="unit"><span class="sep">·</span>' : '<span class="unit">'}${esc(n)}</span>`,
+    )
+    .join("");
+
 function menuList(menu) {
   const li = menu.map((it) => {
     const { names, tag, sub } = parseItem(it);
     const head = tag ? `<span class="tag">${esc(tag)}</span>` : "";
-    const name = names.map(esc).join('<span class="sep">·</span>');
-    const subLine = sub ? `<div class="sub">${sub.map(esc).join(" · ")}</div>` : "";
+    const name = dotted(names);
+    const subLine = sub ? `<div class="sub">${dotted(sub)}</div>` : "";
     return `<li>${head}<span class="name">${name}</span>${subLine}</li>`;
   });
   return `<ul class="menu">${li.join("")}</ul>`;
