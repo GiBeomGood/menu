@@ -1,6 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { RESTAURANTS, defaultView, hoursFor, parseItem, priceLabel, status, weekStart } from "../site/logic.js";
+import {
+  RESTAURANTS,
+  defaultView,
+  hoursFor,
+  openDay,
+  parseItem,
+  priceLabel,
+  status,
+  weekStart,
+} from "../site/logic.js";
 
 const [student, faculty, dorm] = RESTAURANTS;
 const at = (date, hm) => new Date(`${date}T${hm}:00`); // 로컬 시간
@@ -20,6 +29,13 @@ test("hoursFor: 주말·끼니별", () => {
   assert.deepEqual(hoursFor(dorm, "2026-12-01", "dinner"), ["17:30", "19:20"]);
   assert.deepEqual(hoursFor(dorm, "2026-12-05", "dinner"), ["17:30", "19:00"]);
   assert.deepEqual(hoursFor(dorm, "2026-12-05", "lunch"), ["11:30", "13:30"]);
+});
+
+test("openDay: 주말 건너뛰기", () => {
+  assert.equal(openDay(student, "2026-12-05"), "2026-12-07"); // 토 → 다음 월
+  assert.equal(openDay(student, "2026-12-06", -1), "2026-12-04"); // 일 → 이전 금
+  assert.equal(openDay(student, "2026-12-01"), "2026-12-01");
+  assert.equal(openDay(dorm, "2026-12-05"), "2026-12-05");
 });
 
 test("defaultView: 가장 늦게 끝나는 식당 기준", () => {

@@ -8,6 +8,7 @@ import {
   hoursFor,
   iso,
   monthDay,
+  openDay,
   parseItem,
   range,
   priceLabel,
@@ -39,7 +40,8 @@ function load(id, date) {
 
 // ---------------------------------------------------------------- 상태 (주소에 남기지 않음)
 const start = defaultView(new Date());
-const state = { tab: "day", date: start.date, meal: start.meal, week: weekStart(start.date) };
+const state = { tab: "day", date: start.date, meal: start.meal }; // 주간 화면도 date가 속한 주를 보여줌
+const narrow = matchMedia("(max-width: 899px)");
 
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -123,17 +125,20 @@ async function renderDay(now) {
 }
 
 // ---------------------------------------------------------------- 주간: 한 식당의 한 주
+// 데스크톱: 요일을 열로 둔 표, ‹ › 는 주 단위
+// 모바일:   하루씩 (일간 화면과 같은 ‹ › 조작) + 요일 칩으로 주 안에서 위치 표시·바로 이동
 async function renderWeek(now) {
   const r = byId[state.tab];
-  const mon = state.week;
+  const mon = weekStart(state.date);
   const today = iso(now);
+  const home = openDay(r, defaultView(now).date);
   const data = await load(r.id, mon);
   const days = [...Array(r.weekend ? 7 : 5)].map((_, i) => addDays(mon, i));
   const meals = MEALS.filter((k) => r.hours[k]);
   const cur = defaultView(now);
 
-  const cols = days.map((d) => {
-    const blocks = meals.map((k) => {
+  const blocks = (d) =>
+    meals.map((k) => {
       const m = data?.days?.[d]?.[k];
       const h = hoursFor(r, d, k);
       const now_ = d === cur.date && k === cur.meal ? " now" : "";
@@ -142,15 +147,6 @@ async function renderWeek(now) {
       const head = `<div class="meal-head"><b>${MEAL_NAME[k]}</b>${tags}<span class="dim">${side}</span></div>`;
       return `<div class="meal${now_}">${head}${m ? mealBody(m, false) : `<div class="empty">정보 없음</div>`}</div>`;
     });
-    const isToday = d === today;
-    return `
-      <section class="day glass${isToday ? " today" : ""}" id="d-${d}">
-        <button class="day-head" data-goto="${d}">
-          <span>${monthDay(d)} <span class="dim">(${weekday(d)})</span></span>${isToday ? `<em>오늘</em>` : ""}
-        </button>
-        ${blocks.join("")}
-      </section>`;
-  });
 
   const info = meals
     .map((k) => {
@@ -159,6 +155,38 @@ async function renderWeek(now) {
       return `<span>${MEAL_NAME[k]} ${range(h)}${p ? ` · ${p.toLocaleString("ko-KR")}원` : ""}</span>`;
     })
     .join("");
+  const none = `<div class="empty glass pad">이 주의 식단 정보가 없습니다</div>`;
+
+  if (narrow.matches) {
+    const d = state.date;
+    const chipsRow = days
+      .map((x) => {
+        const cls = `daychip${x === d ? " on" : ""}${x === today ? " today" : ""}`;
+        return `<button class="${cls}" data-day="${x}">${weekday(x)}</button>`;
+      })
+      .join("");
+    return `
+      <div class="bar glass">
+        <button class="icon-btn" data-act="prev" aria-label="이전 날">‹</button>
+        <div class="bar-title">${monthDay(d)} <span class="dim">(${weekday(d)})</span></div>
+        <button class="icon-btn" data-act="next" aria-label="다음 날">›</button>
+      </div>
+      ${jump("today", "오늘 메뉴로 이동", d === home)}
+      <div class="daychips glass">${chipsRow}</div>
+      <div class="info">${info}</div>
+      ${data ? `<section class="day glass">${blocks(d).join("")}</section>` : none}`;
+  }
+
+  const cols = days.map((d) => {
+    const isToday = d === today;
+    return `
+      <section class="day glass${isToday ? " today" : ""}" id="d-${d}">
+        <button class="day-head" data-goto="${d}">
+          <span>${monthDay(d)} <span class="dim">(${weekday(d)})</span></span>${isToday ? `<em>오늘</em>` : ""}
+        </button>
+        ${blocks(d).join("")}
+      </section>`;
+  });
 
   return `
     <div class="bar glass">
@@ -166,9 +194,9 @@ async function renderWeek(now) {
       <div class="bar-title">${monthDay(mon)} – ${monthDay(addDays(mon, 6))}</div>
       <button class="icon-btn" data-act="next-week" aria-label="다음 주">›</button>
     </div>
-    ${jump("this-week", "이번 주로 이동", mon === weekStart(today))}
+    ${jump("today", "이번 주로 이동", mon === weekStart(home))}
     <div class="info">${info}</div>
-    ${data ? `<div class="week" style="--n: ${days.length}; --rows: ${meals.length + 1}">${cols.join("")}</div>` : `<div class="empty glass pad">이 주의 식단 정보가 없습니다</div>`}`;
+    ${data ? `<div class="week" style="--n: ${days.length}; --rows: ${meals.length + 1}">${cols.join("")}</div>` : none}`;
 }
 
 // ---------------------------------------------------------------- 그리기
@@ -181,40 +209,45 @@ async function render({ scroll = false } = {}) {
     .map(([id, label]) => `<button class="tab${state.tab === id ? " on" : ""}" data-tab="${id}">${label}</button>`)
     .join("");
   view.innerHTML = state.tab === "day" ? await renderDay(now) : await renderWeek(now);
-  // 주간: 오늘 칸이 보이게 (모바일은 세로, 데스크톱은 가로 스크롤)
+  // 데스크톱 주간: 오늘 칸이 보이게 가로 스크롤
   const todayCol = scroll && state.tab !== "day" && document.getElementById(`d-${iso(now)}`);
-  if (todayCol) {
-    const mobile = matchMedia("(max-width: 899px)").matches;
-    todayCol.scrollIntoView(mobile ? { block: "start" } : { block: "nearest", inline: "nearest" });
-  }
+  if (todayCol) todayCol.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
 document.addEventListener("click", (e) => {
   const t = e.target.closest("button");
   if (!t) return;
   const scroll = { scroll: false };
+  const r = byId[state.tab]; // 식당 탭이면 그 식당, 일간이면 undefined
   if (t.dataset.tab) {
     state.tab = t.dataset.tab;
-    state.week = weekStart(state.date);
+    if (byId[state.tab]) state.date = openDay(byId[state.tab], state.date);
     scroll.scroll = true;
     window.scrollTo(0, 0);
   } else if (t.dataset.meal) {
     state.meal = t.dataset.meal;
+  } else if (t.dataset.day) {
+    state.date = t.dataset.day;
   } else if (t.dataset.goto) {
     Object.assign(state, { tab: "day", date: t.dataset.goto });
     window.scrollTo(0, 0);
   } else {
     const act = t.dataset.act;
-    if (act === "prev") state.date = addDays(state.date, -1);
-    else if (act === "next") state.date = addDays(state.date, 1);
-    else if (act === "today") Object.assign(state, defaultView(new Date()));
-    else if (act === "prev-week") state.week = addDays(state.week, -7);
-    else if (act === "next-week") state.week = addDays(state.week, 7);
-    else if (act === "this-week") state.week = weekStart(iso(new Date()));
-    else return;
+    const step = (n) => (r ? openDay(r, addDays(state.date, n), Math.sign(n)) : addDays(state.date, n));
+    if (act === "prev") state.date = step(-1);
+    else if (act === "next") state.date = step(1);
+    else if (act === "prev-week") state.date = addDays(state.date, -7);
+    else if (act === "next-week") state.date = addDays(state.date, 7);
+    else if (act === "today") {
+      const home = defaultView(new Date());
+      if (r) state.date = openDay(r, home.date);
+      else Object.assign(state, home);
+      scroll.scroll = true;
+    } else return;
   }
   render(scroll);
 });
 
 render();
+narrow.addEventListener("change", () => render()); // 화면 폭이 바뀌면 배치 전환
 setInterval(() => render(), 60_000); // 운영 중/종료 표시 갱신

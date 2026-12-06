@@ -64,6 +64,12 @@ export function hoursFor(r, date, meal) {
   return (weekend && r.weekendHours?.[meal]) || r.hours[meal] || null;
 }
 
+/** 식당이 운영하는 날로 맞춤: 운영 안 하는 날(주말)이면 dir 방향으로 넘김 */
+export function openDay(r, date, dir = 1) {
+  while (isWeekend(date) && !r.weekend) date = addDays(date, dir);
+  return date;
+}
+
 /** 처음 열 화면: 오늘 끼니 중 (가장 늦게 끝나는 식당 기준) 아직 안 끝난 첫 끼니, 없으면 다음 날 첫 끼니 */
 export function defaultView(now) {
   const today = iso(now);

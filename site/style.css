@@ -453,6 +453,39 @@ button {
   margin-left: auto;
 }
 
+/* 모바일 주간: 요일 칩 (지금 보는 날 강조, 오늘은 점) */
+.daychips {
+  display: flex;
+  padding: 5px;
+  border-radius: 999px;
+}
+
+.daychip {
+  position: relative;
+  flex: 1;
+  padding: 7px 0;
+  border-radius: 999px;
+  color: var(--subtext0);
+  font-weight: 500;
+}
+
+.daychip.on {
+  color: var(--crust);
+  background: var(--lavender);
+}
+
+.daychip.today::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--green);
+}
+
 /* ---------------------------------------------------------------- 넓은 화면 */
 @media (min-width: 900px) {
   .view {
