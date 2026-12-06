@@ -9,6 +9,7 @@ import {
   iso,
   monthDay,
   parseItem,
+  range,
   priceLabel,
   status,
   weekStart,
@@ -62,17 +63,22 @@ function chips(tags, cls = "chip") {
     : "";
 }
 
-function mealBody(meal) {
+/** withTags=false: 태그는 호출한 쪽이 따로 그림 (주간: 끼니 이름 옆) */
+function mealBody(meal, withTags = true) {
   const simple = meal.simple
     ? `<div class="simple">${chips(meal.simple.tags, "chip chip-dim")}${menuList(meal.simple.menu)}</div>`
     : "";
-  return chips(meal.tags) + menuList(meal.menu) + simple;
+  return (withTags ? chips(meal.tags) : "") + menuList(meal.menu) + simple;
 }
+
+/** 지금 화면이 아닐 때만 누를 수 있는 '이동' 버튼. 항상 같은 자리에 있어 화면이 밀리지 않음 */
+const jump = (act, label, here) =>
+  `<div class="jump"><button class="jump-btn" data-act="${act}"${here ? " disabled" : ""}>${label}</button></div>`;
 
 // ---------------------------------------------------------------- 일간: 한 끼니에 세 식당
 async function renderDay(now) {
   const { date, meal } = state;
-  const today = iso(now);
+  const home = defaultView(now);
   const weeks = await Promise.all(RESTAURANTS.map((r) => load(r.id, date)));
 
   const cards = RESTAURANTS.map((r, i) => {
@@ -80,14 +86,14 @@ async function renderDay(now) {
     const st = status(r, date, meal, now);
     const data = weeks[i];
     const m = data?.days?.[date]?.[meal];
-    const meta = [h && `${h[0]}~${h[1]}`, m && priceLabel(data.price[meal], m.tags), m?.kcal && `${m.kcal} kcal`]
+    const meta = [h && range(h), m && priceLabel(data.price[meal], m.tags), m?.kcal && `${m.kcal} kcal`]
       .filter(Boolean)
       .join(" · ");
     const body = !h ? "" : m ? mealBody(m) : `<div class="empty">식단 정보 없음</div>`;
     const badge = st.label ? `<span class="badge b-${st.kind}">${st.label}</span>` : "";
     return `
-      <section class="card glass" data-kind="${st.kind}" style="--accent: var(--${r.accent})">
-        <div class="card-head"><span class="dot"></span><span class="card-name">${r.name}</span>${badge}</div>
+      <section class="card glass" data-kind="${st.kind}">
+        <div class="card-head"><span class="card-name">${r.name}</span>${badge}</div>
         ${meta ? `<div class="meta">${meta}</div>` : ""}
         ${body}
       </section>`;
@@ -102,8 +108,8 @@ async function renderDay(now) {
       <button class="icon-btn" data-act="prev" aria-label="이전 날">‹</button>
       <div class="bar-title">${monthDay(date)} <span class="dim">(${weekday(date)})</span></div>
       <button class="icon-btn" data-act="next" aria-label="다음 날">›</button>
-      ${date !== today ? `<button class="pill" data-act="today">오늘</button>` : ""}
     </div>
+    ${jump("today", "오늘 메뉴로 이동", date === home.date && meal === home.meal)}
     <div class="seg glass">${segs}</div>
     <div class="cards">${cards.join("")}</div>`;
 }
@@ -123,10 +129,10 @@ async function renderWeek(now) {
       const m = data?.days?.[d]?.[k];
       const h = hoursFor(r, d, k);
       const now_ = d === cur.date && k === cur.meal ? " now" : "";
-      const head = `<div class="meal-head"><b>${MEAL_NAME[k]}</b><span class="dim">${
-        m?.kcal ? `${m.kcal} kcal` : h ? `${h[0]}~${h[1]}` : ""
-      }</span></div>`;
-      return `<div class="meal${now_}">${head}${m ? mealBody(m) : `<div class="empty">정보 없음</div>`}</div>`;
+      const tags = (m?.tags ?? []).map((t) => `<span class="chip">${esc(t)}</span>`).join("");
+      const side = m?.kcal ? `${m.kcal} kcal` : h ? range(h) : "";
+      const head = `<div class="meal-head"><b>${MEAL_NAME[k]}</b>${tags}<span class="dim">${side}</span></div>`;
+      return `<div class="meal${now_}">${head}${m ? mealBody(m, false) : `<div class="empty">정보 없음</div>`}</div>`;
     });
     const isToday = d === today;
     return `
@@ -142,19 +148,19 @@ async function renderWeek(now) {
     .map((k) => {
       const h = r.hours[k];
       const p = data?.price?.[k];
-      return `<span>${MEAL_NAME[k]} ${h[0]}~${h[1]}${p ? ` · ${p.toLocaleString("ko-KR")}원` : ""}</span>`;
+      return `<span>${MEAL_NAME[k]} ${range(h)}${p ? ` · ${p.toLocaleString("ko-KR")}원` : ""}</span>`;
     })
     .join("");
 
   return `
-    <div class="bar glass" style="--accent: var(--${r.accent})">
+    <div class="bar glass">
       <button class="icon-btn" data-act="prev-week" aria-label="이전 주">‹</button>
-      <div class="bar-title">${monthDay(mon)} ~ ${monthDay(addDays(mon, 6))}</div>
+      <div class="bar-title">${monthDay(mon)} – ${monthDay(addDays(mon, 6))}</div>
       <button class="icon-btn" data-act="next-week" aria-label="다음 주">›</button>
-      ${mon !== weekStart(today) ? `<button class="pill" data-act="this-week">이번 주</button>` : ""}
     </div>
-    <div class="info" style="--accent: var(--${r.accent})">${info}</div>
-    ${data ? `<div class="week" style="--n: ${days.length}; --rows: ${meals.length + 1}; --accent: var(--${r.accent})">${cols.join("")}</div>` : `<div class="empty glass pad">이 주의 식단 정보가 없습니다</div>`}`;
+    ${jump("this-week", "이번 주로 이동", mon === weekStart(today))}
+    <div class="info">${info}</div>
+    ${data ? `<div class="week" style="--n: ${days.length}; --rows: ${meals.length + 1}">${cols.join("")}</div>` : `<div class="empty glass pad">이 주의 식단 정보가 없습니다</div>`}`;
 }
 
 // ---------------------------------------------------------------- 그리기
@@ -164,14 +170,14 @@ const tabs = document.getElementById("tabs");
 async function render({ scroll = false } = {}) {
   const now = new Date();
   tabs.innerHTML = [["day", "일간"], ...RESTAURANTS.map((r) => [r.id, r.short])]
-    .map(([id, label]) => {
-      const accent = byId[id] ? ` style="--accent: var(--${byId[id].accent})"` : "";
-      return `<button class="tab${state.tab === id ? " on" : ""}" data-tab="${id}"${accent}>${label}</button>`;
-    })
+    .map(([id, label]) => `<button class="tab${state.tab === id ? " on" : ""}" data-tab="${id}">${label}</button>`)
     .join("");
   view.innerHTML = state.tab === "day" ? await renderDay(now) : await renderWeek(now);
-  if (scroll && state.tab !== "day" && matchMedia("(max-width: 899px)").matches) {
-    document.getElementById(`d-${iso(now)}`)?.scrollIntoView({ block: "start" });
+  // 주간: 오늘 칸이 보이게 (모바일은 세로, 데스크톱은 가로 스크롤)
+  const todayCol = scroll && state.tab !== "day" && document.getElementById(`d-${iso(now)}`);
+  if (todayCol) {
+    const mobile = matchMedia("(max-width: 899px)").matches;
+    todayCol.scrollIntoView(mobile ? { block: "start" } : { block: "nearest", inline: "nearest" });
   }
 }
 

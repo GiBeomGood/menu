@@ -10,7 +10,6 @@ export const RESTAURANTS = [
     id: "student",
     name: "학생식당",
     short: "학생",
-    accent: "blue",
     weekend: false,
     hours: { lunch: ["11:00", "13:30"], dinner: ["17:00", "19:00"] },
   },
@@ -18,7 +17,6 @@ export const RESTAURANTS = [
     id: "faculty",
     name: "교직원식당",
     short: "교직원",
-    accent: "green",
     weekend: false,
     hours: { lunch: ["11:00", "13:00"], dinner: ["17:30", "19:30"] },
   },
@@ -26,7 +24,6 @@ export const RESTAURANTS = [
     id: "dorm",
     name: "기숙사식당",
     short: "기숙사",
-    accent: "mauve",
     weekend: true,
     hours: { breakfast: ["08:00", "09:20"], lunch: ["11:30", "13:30"], dinner: ["17:30", "19:20"] },
     weekendHours: { dinner: ["17:30", "19:00"] },
@@ -57,6 +54,7 @@ const toMin = (hm) => {
   return h * 60 + m;
 };
 const nowMin = (now) => now.getHours() * 60 + now.getMinutes();
+export const range = (h) => `${h[0]}–${h[1]}`; // en dash
 
 // ---------------------------------------------------------------- 운영시간
 /** 해당 날짜·끼니의 [시작, 끝] 또는 운영 안 하면 null */
@@ -87,9 +85,11 @@ export function status(r, date, meal, now) {
   const h = hoursFor(r, date, meal);
   if (!h) return { kind: "closed", label: "운영 안 함" };
   if (date !== iso(now)) return { kind: "other", label: "" };
+  // 시각은 카드에 이미 있으니 배지는 '얼마나 남았는지'만
   const t = nowMin(now);
-  if (t < toMin(h[0])) return { kind: "soon", label: `${h[0]} 시작` };
-  if (t < toMin(h[1])) return { kind: "open", label: "운영 중" };
+  const [start, end] = h.map(toMin);
+  if (t < start) return { kind: "soon", label: start - t <= 60 ? `${start - t}분 후 시작` : "시작 전" };
+  if (t < end) return { kind: "open", label: end - t <= 30 ? `운영 중 · ${end - t}분 남음` : "운영 중" };
   return { kind: "done", label: "운영 종료" };
 }
 

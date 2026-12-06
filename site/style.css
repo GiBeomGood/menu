@@ -97,7 +97,7 @@ button {
   display: flex;
   align-items: center;
   gap: 12px;
-  max-width: 1400px;
+  max-width: 1600px;
   margin: 0 auto;
   padding: 6px 6px 6px 18px;
   border-radius: 999px;
@@ -138,7 +138,7 @@ button {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  max-width: 1400px;
+  max-width: 1600px;
   margin: 0 auto;
   padding: 12px 12px max(24px, env(safe-area-inset-bottom));
 }
@@ -167,18 +167,31 @@ button {
   color: var(--subtext1);
 }
 
-.icon-btn:active,
-.pill:active {
+.icon-btn:active {
   background: rgb(205 214 244 / 0.1);
 }
 
-.pill {
-  padding: 7px 14px;
+.jump {
+  display: flex;
+  justify-content: center;
+  margin-top: -4px;
+}
+
+.jump-btn {
+  padding: 4px 12px;
   border-radius: 999px;
   font-size: 14px;
   font-weight: 500;
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  color: var(--lavender);
+}
+
+.jump-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--lavender) 12%, transparent);
+}
+
+.jump-btn:disabled {
+  color: var(--overlay0);
+  cursor: default;
 }
 
 .seg {
@@ -224,18 +237,19 @@ button {
   gap: 8px;
 }
 
-.dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 10px var(--accent);
-}
-
+/* 식당 이름 색 = 상태: 운영 중 초록, 운영 안 함/종료 회색 */
 .card-name {
   font-size: 18px;
   font-weight: 700;
-  color: var(--accent);
+}
+
+.card[data-kind="open"] .card-name {
+  color: var(--green);
+}
+
+.card[data-kind="closed"] .card-name,
+.card[data-kind="done"] .card-name {
+  color: var(--overlay1);
 }
 
 .badge {
@@ -408,7 +422,9 @@ button {
 
 .meal-head {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap; /* 좁으면 태그가 다음 줄로 */
+  align-items: center;
+  gap: 4px 6px;
   font-size: 14px;
   color: var(--accent);
 }
@@ -422,8 +438,8 @@ button {
   font-size: 15px;
 }
 
-.meal .chips {
-  margin-top: 6px;
+.meal-head .dim {
+  margin-left: auto;
 }
 
 /* ---------------------------------------------------------------- 넓은 화면 */
@@ -445,9 +461,11 @@ button {
 
   /* 요일 카드마다 [제목, 아침, 점심, 저녁] 행을 공유(subgrid) → 끼니 구분선이 모든 요일에서 같은 높이 */
   .week {
-    grid-template-columns: repeat(var(--n), minmax(170px, 1fr));
+    grid-template-columns: repeat(var(--n), minmax(210px, 1fr));
     row-gap: 0;
-    overflow-x: auto;
+    overflow-x: auto; /* 칸이 다 안 들어가면 가로 스크롤 (가로 휠·Shift+휠) */
+    padding-bottom: 6px;
+    scrollbar-color: var(--surface2) transparent;
   }
 
   .day {
