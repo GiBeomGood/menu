@@ -121,7 +121,7 @@ async function renderDay(now) {
       <button class="icon-btn" data-act="next" aria-label="다음 날">›</button>
     </div>
     ${jump("today", "오늘 메뉴로 이동", date === home.date && meal === home.meal)}
-    <div class="seg glass">${segs}</div>
+    <div class="seg glass" data-seg="meal" style="--n: 3; --i: ${MEALS.indexOf(meal)}"><span class="thumb"></span>${segs}</div>
     <div class="cards">${cards.join("")}</div>`;
 }
 
@@ -169,13 +169,13 @@ async function renderWeek(now) {
     const chipsRow = days
       .map((x) => {
         const cls = `daychip${x === d ? " on" : ""}${x === today ? " today" : ""}`;
-        return `<button class="${cls}" data-day="${x}">${weekday(x)}<small>${parseISO(x).getDate()}</small></button>`;
+        return `<button class="${cls}" data-day="${x}"><span class="wd">${weekday(x)}</span><span class="num">${parseISO(x).getDate()}</span></button>`;
       })
       .join("");
     return `
       ${weekBar}
       ${jump("today", "오늘 메뉴로 이동", d === home)}
-      <div class="daychips glass">${chipsRow}</div>
+      <div class="daychips glass" style="--n: ${days.length}">${chipsRow}</div>
       <div class="info">${info}</div>
       ${data ? `<section class="day glass"><div class="day-head">${monthDay(d)} <span class="dim">(${weekday(d)})</span></div>${blocks(d).join("")}</section>` : none}`;
   }
@@ -207,7 +207,20 @@ async function render({ scroll = false } = {}) {
   tabs.innerHTML = [["day", "일간"], ...RESTAURANTS.map((r) => [r.id, r.short])]
     .map(([id, label]) => `<button class="tab${state.tab === id ? " on" : ""}" data-tab="${id}">${label}</button>`)
     .join("");
-  view.innerHTML = state.tab === "day" ? await renderDay(now) : await renderWeek(now);
+  const html = state.tab === "day" ? await renderDay(now) : await renderWeek(now);
+  // 세그먼트 선택 표시(thumb)가 미끄러지게: 새로 그리기 전 위치에서 시작해 새 위치로 이동
+  const prev = {};
+  for (const el of view.querySelectorAll("[data-seg]")) prev[el.dataset.seg] = el.style.getPropertyValue("--i");
+  view.innerHTML = html;
+  for (const el of view.querySelectorAll("[data-seg]")) {
+    const from = prev[el.dataset.seg];
+    const to = el.style.getPropertyValue("--i");
+    if (from && from !== to) {
+      el.style.setProperty("--i", from);
+      el.offsetWidth; // 강제로 한 번 그려서 시작 위치를 확정
+      el.style.setProperty("--i", to);
+    }
+  }
   // 데스크톱 주간: 오늘 칸이 보이게 가로 스크롤
   const todayCol = scroll && state.tab !== "day" && document.getElementById(`d-${iso(now)}`);
   if (todayCol) todayCol.scrollIntoView({ block: "nearest", inline: "nearest" });

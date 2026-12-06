@@ -199,26 +199,41 @@ button {
   cursor: default;
 }
 
+/* 애플식 세그먼트 컨트롤: 선택 표시(thumb)가 미끄러져 이동 */
 .seg {
-  display: flex;
-  padding: 5px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  padding: 4px;
   border-radius: 999px;
+}
+
+.thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / var(--n));
+  border-radius: 999px;
+  background: var(--surface2);
+  box-shadow:
+    0 3px 8px rgb(17 17 27 / 0.35),
+    inset 0 0.5px 0 rgb(255 255 255 / 0.12);
+  transform: translateX(calc(var(--i) * 100%));
+  transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .seg-btn {
-  flex: 1;
-  padding: 9px 0;
-  border-radius: 999px;
+  position: relative;
+  padding: 8px 0;
   color: var(--subtext0);
   font-weight: 500;
-  transition:
-    background 0.2s,
-    color 0.2s;
+  transition: color 0.2s;
 }
 
 .seg-btn.on {
-  color: var(--crust);
-  background: var(--lavender);
+  color: var(--text);
+  font-weight: 700;
 }
 
 /* ---------------------------------------------------------------- 일간 카드 */
@@ -453,50 +468,50 @@ button {
   margin-left: auto;
 }
 
-/* 모바일 주간: 요일 칩. 선택 = 채움, 오늘 = 초록 글자 + 점 (둘 다면 채움 + 점) */
+/* 모바일 주간: 애플 캘린더식 주간 줄. 선택 = 채운 원, 오늘 = 빨간 숫자 (오늘을 선택하면 빨간 원) */
 .daychips {
-  display: flex;
-  padding: 5px;
-  border-radius: 999px;
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  padding: 8px 4px;
 }
 
 .daychip {
-  position: relative;
-  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 6px 0 8px;
-  border-radius: 999px;
-  color: var(--subtext0);
-  font-weight: 500;
-  line-height: 1.25;
+  gap: 2px;
 }
 
-.daychip small {
+.daychip .wd {
   font-size: 12px;
-  font-weight: 400;
+  color: var(--overlay1);
 }
 
-.daychip.today {
-  color: var(--green);
-}
-
-.daychip.on {
-  color: var(--crust);
-  background: var(--lavender);
-}
-
-.daychip.today::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: 2px;
-  width: 4px;
-  height: 4px;
-  margin-left: -2px;
+.daychip .num {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  background: var(--green);
+  font-size: 17px;
+  font-weight: 500;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+
+.daychip.today .num {
+  color: var(--red);
+  font-weight: 700;
+}
+
+.daychip.on .num {
+  color: var(--crust);
+  background: var(--text);
+}
+
+.daychip.on.today .num {
+  background: var(--red);
 }
 
 /* ---------------------------------------------------------------- 넓은 화면 */
@@ -536,7 +551,7 @@ button {
   }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 419px) {
   .brand {
     display: none;
   }

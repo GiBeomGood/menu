@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const root = new URL("..", import.meta.url);
-const els = { view: { innerHTML: "" }, tabs: { innerHTML: "" } };
+const els = { view: { innerHTML: "", querySelectorAll: () => [] }, tabs: { innerHTML: "" } };
 let click;
 let onResize;
 let wide = false; // false = 모바일 폭
