@@ -443,10 +443,17 @@ button {
     align-self: center;
   }
 
+  /* 요일 카드마다 [제목, 아침, 점심, 저녁] 행을 공유(subgrid) → 끼니 구분선이 모든 요일에서 같은 높이 */
   .week {
     grid-template-columns: repeat(var(--n), minmax(170px, 1fr));
+    row-gap: 0;
     overflow-x: auto;
-    align-items: start;
+  }
+
+  .day {
+    display: grid;
+    grid-row: span var(--rows);
+    grid-template-rows: subgrid;
   }
 
   .meal .menu li {

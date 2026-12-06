@@ -154,7 +154,7 @@ async function renderWeek(now) {
       ${mon !== weekStart(today) ? `<button class="pill" data-act="this-week">이번 주</button>` : ""}
     </div>
     <div class="info" style="--accent: var(--${r.accent})">${info}</div>
-    ${data ? `<div class="week" style="--n: ${days.length}; --accent: var(--${r.accent})">${cols.join("")}</div>` : `<div class="empty glass pad">이 주의 식단 정보가 없습니다</div>`}`;
+    ${data ? `<div class="week" style="--n: ${days.length}; --rows: ${meals.length + 1}; --accent: var(--${r.accent})">${cols.join("")}</div>` : `<div class="empty glass pad">이 주의 식단 정보가 없습니다</div>`}`;
 }
 
 // ---------------------------------------------------------------- 그리기
