@@ -70,15 +70,17 @@ export function openDay(r, date, dir = 1) {
   return date;
 }
 
-/** 처음 열 화면: 오늘 끼니 중 (가장 늦게 끝나는 식당 기준) 아직 안 끝난 첫 끼니, 없으면 다음 날 첫 끼니 */
-export function defaultView(now) {
+/** 처음 열 화면: 오늘 끼니 중 (가장 늦게 끝나는 식당 기준) 아직 안 끝난 첫 끼니, 없으면 다음 날 첫 끼니.
+ *  rs = [식당 하나]면 그 식당 기준 (주간 화면의 '지금' 끼니) */
+export function defaultView(now, rs = RESTAURANTS) {
   const today = iso(now);
   for (const [date, t] of [
     [today, nowMin(now)],
     [addDays(today, 1), -1],
   ]) {
     for (const meal of MEALS) {
-      const ends = RESTAURANTS.map((r) => hoursFor(r, date, meal))
+      const ends = rs
+        .map((r) => hoursFor(r, date, meal))
         .filter(Boolean)
         .map((h) => toMin(h[1]));
       if (ends.length && t < Math.max(...ends)) return { date, meal };

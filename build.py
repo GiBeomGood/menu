@@ -11,13 +11,12 @@ from pathlib import Path
 
 import jsonschema
 
-from extract import Week, extract
-from normalize import NormalizeError, normalize_block
+from extract import MEALS, Week, extract
+from normalize import normalize_block
 
 OUT = Path("data/menu")
 SCHEMA = json.loads(Path("schema/week.schema.json").read_text(encoding="utf-8"))
 WIDTH = 120  # .prettierrc printWidth와 같아야 함
-ORDER = ("breakfast", "lunch", "dinner")
 
 
 def _width(s: str) -> int:
@@ -61,7 +60,7 @@ def _flat(x) -> str:
 def render(week: Week) -> dict:
     price: dict[str, int | None] = {}
     days: dict[str, dict] = {}
-    for b in sorted(week.blocks, key=lambda b: (b.date, ORDER.index(b.meal))):
+    for b in sorted(week.blocks, key=lambda b: (b.date, MEALS.index(b.meal))):
         # 가격은 코너 라벨 = 주 단위 상수 → 끼니마다 반복하지 않고 맨 위에 한 번
         if price.setdefault(b.meal, b.price) != b.price:
             raise ValueError(f"{b.where}: 같은 주 {b.meal} 가격이 다름")
@@ -94,7 +93,7 @@ def main(argv: list[str]) -> int:
             failed += 1
             print(f"FAIL {week.source}: 스키마 위반 {e.json_path}: {e.message}")
             continue
-        except (ValueError, NormalizeError) as e:
+        except ValueError as e:  # NormalizeError 포함
             failed += 1
             print(f"FAIL {week.source}: {e}")
             continue

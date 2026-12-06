@@ -75,3 +75,8 @@ test("parseItem: 문자열·묶음·객체", () => {
   assert.deepEqual(parseItem(["생선까스", "칠리소스"]), { names: ["생선까스", "칠리소스"] });
   assert.deepEqual(parseItem({ name: "닭곰탕", tag: "큰그릇" }), { names: ["닭곰탕"], tag: "큰그릇", sub: undefined });
 });
+
+test("defaultView: 식당 하나 기준", () => {
+  assert.deepEqual(defaultView(at("2026-12-01", "13:10"), [faculty]), { date: "2026-12-01", meal: "dinner" });
+  assert.equal(defaultView(at("2026-12-04", "19:30"), [student]), undefined); // 금 저녁 이후 → 주말 휴무
+});

@@ -20,7 +20,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 DAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
 MEALS = ("breakfast", "lunch", "dinner")
 RESTAURANTS = {"학생식당": "student", "교직원식당": "faculty", "기숙사식당": "dorm"}
-TITLE_RE = re.compile(r"(\d+동)\s*(학생식당|교직원식당|기숙사식당)\s*(?:주간)?식단표\s*$")
+TITLE_RE = re.compile(rf"(\d+동)\s*({'|'.join(RESTAURANTS)})\s*(?:주간)?식단표\s*$")
 SKIP_CORNER_RE = re.compile(r"일품|샐러드|할랄")
 KCAL_RE = re.compile(r"^\d{3,4}$")
 PRICE_RE = re.compile(r"([\d,]+)\s*원")
@@ -86,14 +86,14 @@ def _is_kcal(v: object) -> bool:
 
 def extract(path: Path) -> Week:
     wb = openpyxl.load_workbook(path, data_only=True)
+    sheets = [(ws, _cells(ws)) for ws in wb.worksheets]
     hits = [
-        (ws, m) for ws in wb.worksheets
-        for v in _cells(ws).values() if isinstance(v, str) and (m := TITLE_RE.search(v))
+        (ws, cells, m) for ws, cells in sheets
+        for v in cells.values() if isinstance(v, str) and (m := TITLE_RE.search(v))
     ]
     if len(hits) != 1:
-        raise ValueError(f"{path.name}: 메인 시트를 하나로 특정 못함 {[ws.title for ws, _ in hits]}")
-    ws, title = hits[0]
-    cells = _cells(ws)
+        raise ValueError(f"{path.name}: 메인 시트를 하나로 특정 못함 {[ws.title for ws, *_ in hits]}")
+    ws, cells, title = hits[0]
     warnings: list[str] = []
 
     # --- 요일 열
