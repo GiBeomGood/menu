@@ -9,6 +9,7 @@ import {
   iso,
   monthDay,
   openDay,
+  parseISO,
   parseItem,
   range,
   priceLabel,
@@ -126,7 +127,7 @@ async function renderDay(now) {
 
 // ---------------------------------------------------------------- 주간: 한 식당의 한 주
 // 데스크톱: 요일을 열로 둔 표, ‹ › 는 주 단위
-// 모바일:   하루씩 (일간 화면과 같은 ‹ › 조작) + 요일 칩으로 주 안에서 위치 표시·바로 이동
+// 모바일:   ‹ › 는 주 단위(데스크톱과 같음), 요일 칩을 눌러 그날 하나만 보기
 async function renderWeek(now) {
   const r = byId[state.tab];
   const mon = weekStart(state.date);
@@ -156,25 +157,27 @@ async function renderWeek(now) {
     })
     .join("");
   const none = `<div class="empty glass pad">이 주의 식단 정보가 없습니다</div>`;
+  const weekBar = `
+    <div class="bar glass">
+      <button class="icon-btn" data-act="prev-week" aria-label="이전 주">‹</button>
+      <div class="bar-title">${monthDay(mon)} – ${monthDay(addDays(mon, 6))}</div>
+      <button class="icon-btn" data-act="next-week" aria-label="다음 주">›</button>
+    </div>`;
 
   if (narrow.matches) {
     const d = state.date;
     const chipsRow = days
       .map((x) => {
         const cls = `daychip${x === d ? " on" : ""}${x === today ? " today" : ""}`;
-        return `<button class="${cls}" data-day="${x}">${weekday(x)}</button>`;
+        return `<button class="${cls}" data-day="${x}">${weekday(x)}<small>${parseISO(x).getDate()}</small></button>`;
       })
       .join("");
     return `
-      <div class="bar glass">
-        <button class="icon-btn" data-act="prev" aria-label="이전 날">‹</button>
-        <div class="bar-title">${monthDay(d)} <span class="dim">(${weekday(d)})</span></div>
-        <button class="icon-btn" data-act="next" aria-label="다음 날">›</button>
-      </div>
+      ${weekBar}
       ${jump("today", "오늘 메뉴로 이동", d === home)}
       <div class="daychips glass">${chipsRow}</div>
       <div class="info">${info}</div>
-      ${data ? `<section class="day glass">${blocks(d).join("")}</section>` : none}`;
+      ${data ? `<section class="day glass"><div class="day-head">${monthDay(d)} <span class="dim">(${weekday(d)})</span></div>${blocks(d).join("")}</section>` : none}`;
   }
 
   const cols = days.map((d) => {
@@ -189,11 +192,7 @@ async function renderWeek(now) {
   });
 
   return `
-    <div class="bar glass">
-      <button class="icon-btn" data-act="prev-week" aria-label="이전 주">‹</button>
-      <div class="bar-title">${monthDay(mon)} – ${monthDay(addDays(mon, 6))}</div>
-      <button class="icon-btn" data-act="next-week" aria-label="다음 주">›</button>
-    </div>
+    ${weekBar}
     ${jump("today", "이번 주로 이동", mon === weekStart(home))}
     <div class="info">${info}</div>
     ${data ? `<div class="week" style="--n: ${days.length}; --rows: ${meals.length + 1}">${cols.join("")}</div>` : none}`;

@@ -453,7 +453,7 @@ button {
   margin-left: auto;
 }
 
-/* 모바일 주간: 요일 칩 (지금 보는 날 강조, 오늘은 점) */
+/* 모바일 주간: 요일 칩. 선택 = 채움, 오늘 = 초록 글자 + 점 (둘 다면 채움 + 점) */
 .daychips {
   display: flex;
   padding: 5px;
@@ -463,10 +463,23 @@ button {
 .daychip {
   position: relative;
   flex: 1;
-  padding: 7px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 0 8px;
   border-radius: 999px;
   color: var(--subtext0);
   font-weight: 500;
+  line-height: 1.25;
+}
+
+.daychip small {
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.daychip.today {
+  color: var(--green);
 }
 
 .daychip.on {
