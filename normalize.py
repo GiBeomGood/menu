@@ -18,7 +18,6 @@ DECOR = "<>♡♥☆★◆◇■□!"
 BANNER_RE = re.compile(rf"^[{DECOR}]+\s*(.+?)\s*[{DECOR}]+$")
 PAREN_LINE_RE = re.compile(r"^\((.+)\)$")
 PREFIX_RE = re.compile(r"^([가-힣]{1,3})\)\s*(.+)$")  # 한그릇) 큰) 큰그릇) 뚝배기)
-SLASH_RE = re.compile(r"\s*(?<!\d)/(?!\d)\s*")  # '1/2' 같은 숫자 사이 '/'는 안 자름
 SIMPLE_TAG_RE = re.compile(r"간편식")
 
 
@@ -40,6 +39,20 @@ def _split_top(s: str, seps: str, lead: str = "") -> list[tuple[str, str]] | Non
             buf += ch
     parts.append((sep, buf.strip()))
     return parts if depth == 0 else None
+
+
+def _split_slash(line: str) -> list[str]:
+    """괄호 밖의 '/'로 자른다. '1/2'처럼 숫자 사이 '/'는 안 자름."""
+    parts, buf, depth = [], "", 0
+    for i, ch in enumerate(line):
+        depth += {"(": 1, ")": -1}.get(ch, 0)
+        between_digits = 0 < i < len(line) - 1 and line[i - 1].isdigit() and line[i + 1].isdigit()
+        if ch == "/" and depth == 0 and not between_digits:
+            parts.append(buf.strip())
+            buf = ""
+        else:
+            buf += ch
+    return [*parts, buf.strip()]
 
 
 def _check_name(name: str, where: str) -> str:
@@ -78,11 +91,11 @@ def parse_lines(lines: list[str], where: str) -> tuple[list[str], list[dict]]:
         elif line.startswith("&"):
             if not items:
                 raise NormalizeError(f"{here}: &줄이 붙을 메뉴가 없음")
-            head, *rest = SLASH_RE.split(line[1:].strip())
+            head, *rest = _split_slash(line[1:].strip())
             items[-1]["names"] += _group(head, "&*+,", here)
             items += [_item(seg, here) for seg in rest]
         else:
-            items += [_item(seg, here) for seg in SLASH_RE.split(line)]
+            items += [_item(seg, here) for seg in _split_slash(line)]
     return tags, items
 
 

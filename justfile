@@ -16,8 +16,8 @@ build:
 fmt:
     npx prettier --write .
 
-# 빌드 → data/ 커밋 → push (매주 엑셀 넣고 이것만 실행)
+# 빌드 → data/ 커밋 → push (매주 엑셀 넣고 이것만 실행. 바뀐 게 없어 커밋이 실패해도 push는 진행)
 update: build
     git add data
-    git commit -m "data: 식단 갱신"
+    -git commit -m "data: 식단 갱신"
     git push

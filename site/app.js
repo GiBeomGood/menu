@@ -24,24 +24,26 @@ for (const ev of ["gesturestart", "gesturechange", "gestureend"]) {
 }
 document.addEventListener("touchmove", (e) => e.touches.length > 1 && e.preventDefault(), { passive: false });
 
-// ---------------------------------------------------------------- 데이터 (주 단위 파일, 한 번만 받음)
+// ---------------------------------------------------------------- 데이터 (주 단위 파일, 받은 건 다시 안 받음)
 const cache = new Map();
 function load(id, date) {
   const path = dataPath(id, date);
   if (!cache.has(path)) {
-    cache.set(
-      path,
-      fetch(path)
-        .then((r) => (r.ok ? r.json() : null))
-        .catch(() => null),
-    );
+    const req = fetch(path)
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)
+      .then((data) => {
+        if (!data) cache.delete(path); // 실패(오프라인·아직 없는 주)는 다음 갱신 때 다시 시도
+        return data;
+      });
+    cache.set(path, req);
   }
   return cache.get(path);
 }
 
 // ---------------------------------------------------------------- 상태 (주소에 남기지 않음)
-const start = defaultView(new Date());
-const state = { tab: "day", date: start.date, meal: start.meal }; // 주간 화면도 date가 속한 주를 보여줌
+let home = defaultView(new Date()); // '지금' 화면. 자정·끼니가 바뀌면 갱신
+const state = { tab: "day", ...home }; // 주간 화면도 date가 속한 주를 보여줌
 const narrow = matchMedia("(max-width: 899px)");
 
 const esc = (s) =>
@@ -136,13 +138,14 @@ async function renderWeek(now) {
   const data = await load(r.id, mon);
   const days = [...Array(r.weekend ? 7 : 5)].map((_, i) => addDays(mon, i));
   const meals = MEALS.filter((k) => r.hours[k]);
-  const cur = defaultView(now);
+  // 이 식당 기준 지금 끼니: 오늘 중 아직 안 끝난 첫 끼니
+  const cur = meals.find((k) => ["soon", "open"].includes(status(r, today, k, now).kind));
 
   const blocks = (d) =>
     meals.map((k) => {
       const m = data?.days?.[d]?.[k];
       const h = hoursFor(r, d, k);
-      const now_ = d === cur.date && k === cur.meal ? " now" : "";
+      const now_ = d === today && k === cur ? " now" : "";
       const tags = (m?.tags ?? []).map((t) => `<span class="chip">${esc(t)}</span>`).join("");
       const side = m?.kcal ? `${m.kcal} kcal` : h ? range(h) : "";
       const head = `<div class="meal-head"><b>${MEAL_NAME[k]}</b>${tags}<span class="dim">${side}</span></div>`;
@@ -151,9 +154,9 @@ async function renderWeek(now) {
 
   const info = meals
     .map((k) => {
-      const h = r.hours[k];
+      const wk = r.weekendHours?.[k];
       const p = data?.price?.[k];
-      return `<span>${MEAL_NAME[k]} ${range(h)}${p ? ` · ${p.toLocaleString("ko-KR")}원` : ""}</span>`;
+      return `<span>${MEAL_NAME[k]} ${range(r.hours[k])}${wk ? ` (주말 ${range(wk)})` : ""}${p ? ` · ${p.toLocaleString("ko-KR")}원` : ""}</span>`;
     })
     .join("");
   const none = `<div class="empty glass pad">이 주의 식단 정보가 없습니다</div>`;
@@ -220,12 +223,16 @@ function patch(html) {
 const view = document.getElementById("view");
 const tabs = document.getElementById("tabs");
 
+let seq = 0; // 늦게 도착한 이전 그리기가 최신 화면을 덮지 않도록
 async function render({ scroll = false } = {}) {
   const now = new Date();
+  const my = ++seq;
   tabs.innerHTML = [["day", "일간"], ...RESTAURANTS.map((r) => [r.id, r.short])]
     .map(([id, label]) => `<button class="tab${state.tab === id ? " on" : ""}" data-tab="${id}">${label}</button>`)
     .join("");
-  patch(state.tab === "day" ? await renderDay(now) : await renderWeek(now));
+  const html = state.tab === "day" ? await renderDay(now) : await renderWeek(now);
+  if (my !== seq) return;
+  patch(html);
   // 데스크톱 주간: 오늘 칸이 보이게 가로 스크롤
   const todayCol = scroll && state.tab !== "day" && document.getElementById(`d-${iso(now)}`);
   if (todayCol) todayCol.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -256,7 +263,7 @@ document.addEventListener("click", (e) => {
     else if (act === "prev-week") state.date = addDays(state.date, -7);
     else if (act === "next-week") state.date = addDays(state.date, 7);
     else if (act === "today") {
-      const home = defaultView(new Date());
+      home = defaultView(new Date());
       if (r) state.date = openDay(r, home.date);
       else Object.assign(state, home);
       scroll.scroll = true;
@@ -267,4 +274,14 @@ document.addEventListener("click", (e) => {
 
 render();
 narrow.addEventListener("change", () => render()); // 화면 폭이 바뀌면 배치 전환
-setInterval(() => render(), 60_000); // 운영 중/종료 표시 갱신
+// 매분: 운영 상태 갱신. '지금' 화면을 보고 있었다면 끼니·날짜가 바뀔 때 따라감
+setInterval(() => {
+  const next = defaultView(new Date());
+  const r = byId[state.tab];
+  if (r ? state.date === openDay(r, home.date) : state.date === home.date && state.meal === home.meal) {
+    Object.assign(state, next);
+    if (r) state.date = openDay(r, next.date);
+  }
+  home = next;
+  render();
+}, 60_000);

@@ -46,7 +46,9 @@ class Week:
 
     @property
     def week_start(self) -> date:
-        return min(b.date for b in self.blocks)
+        # 월요일이 휴무(빈 칸)여도 파일 이름은 그 주 월요일 (사이트가 월요일 이름으로 찾음)
+        d = min(b.date for b in self.blocks)
+        return d - timedelta(days=d.weekday())
 
 
 def _cells(ws: Worksheet) -> dict[tuple[int, int], object]:
@@ -154,6 +156,8 @@ def extract(path: Path) -> Week:
             texts = [str(v) for *_, v in found]
             blocks.append(Block(dates[day], meal, texts[: k[0]], int(found[k[0]][2]), price, texts[k[0] + 1:], where))
 
+    if not blocks:
+        raise ValueError(f"{path.name}: 메뉴 칸이 하나도 없음")
     keys = [(b.date, b.meal) for b in blocks]
     if len(set(keys)) != len(keys):
         raise ValueError(f"{path.name}: (날짜, 끼니) 중복 블록")

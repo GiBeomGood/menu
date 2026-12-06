@@ -107,3 +107,11 @@ test("데스크톱 주간: 요일 열 표로 전환", async () => {
   assert.equal(els.view.innerHTML.match(/class="day glass/g).length, 5);
   assert.doesNotMatch(els.view.innerHTML, /daychip/);
 });
+
+test("주간 '지금' 표시는 그 식당 기준: 교직원 점심(13:00 종료) 대신 저녁", async () => {
+  await press({ tab: "faculty" });
+  await press({ act: "today" });
+  const nows = els.view.innerHTML.match(/class="meal now"><div class="meal-head"><b>(.+?)<\/b>/g);
+  assert.equal(nows.length, 1);
+  assert.match(nows[0], /저녁/);
+});

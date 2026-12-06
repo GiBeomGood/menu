@@ -35,7 +35,7 @@ jobs:
           v=${GITHUB_SHA::7}
           sed -i "s/style.css\"/style.css?v=$v\"/; s/app.js\"/app.js?v=$v\"/" _site/index.html
           sed -i "s#\"./logic.js\"#\"./logic.js?v=$v\"#" _site/app.js
-          grep -c "?v=$v" _site/index.html _site/app.js
+          grep -q "?v=$v" _site/index.html && grep -q "?v=$v" _site/app.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
