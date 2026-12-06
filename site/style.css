@@ -24,7 +24,7 @@
   --mantle: #181825;
   --crust: #11111b;
 
-  --accent: var(--lavender);
+  --accent: var(--mauve); /* 강조색은 이것 하나 */
   --radius: 20px;
   color-scheme: dark;
 }
@@ -48,6 +48,10 @@ body {
   font-size: 16px;
   line-height: 1.5;
   -webkit-tap-highlight-color: transparent;
+  /* 꾹 눌러 텍스트 선택·메뉴 띄우기 막기 */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 button {
@@ -106,7 +110,7 @@ button {
 .brand {
   font-weight: 700;
   font-size: 18px;
-  color: var(--lavender);
+  color: var(--accent);
   white-space: nowrap;
 }
 
@@ -182,14 +186,14 @@ button {
   border-radius: 999px;
   font-size: 14px;
   font-weight: 500;
-  color: var(--lavender);
-  background: color-mix(in srgb, var(--lavender) 15%, transparent);
-  border: 1px solid color-mix(in srgb, var(--lavender) 35%, transparent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
   transition: background 0.2s;
 }
 
 .jump-btn:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--lavender) 25%, transparent);
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
 }
 
 .jump-btn:disabled {
@@ -215,12 +219,13 @@ button {
   left: 4px;
   width: calc((100% - 8px) / var(--n));
   border-radius: 999px;
-  background: var(--surface2);
+  background: var(--accent);
   box-shadow:
-    0 3px 8px rgb(17 17 27 / 0.35),
-    inset 0 0.5px 0 rgb(255 255 255 / 0.12);
+    0 3px 10px color-mix(in srgb, var(--accent) 35%, transparent),
+    inset 0 0.5px 0 rgb(255 255 255 / 0.25);
   transform: translateX(calc(var(--i) * 100%));
-  transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+  transition: transform 0.45s cubic-bezier(0.32, 0.72, 0, 1);
+  will-change: transform;
 }
 
 .seg-btn {
@@ -232,7 +237,7 @@ button {
 }
 
 .seg-btn.on {
-  color: var(--text);
+  color: var(--crust);
   font-weight: 700;
 }
 
@@ -468,7 +473,7 @@ button {
   margin-left: auto;
 }
 
-/* 모바일 주간: 애플 캘린더식 주간 줄. 선택 = 채운 원, 오늘 = 빨간 숫자 (오늘을 선택하면 빨간 원) */
+/* 모바일 주간: 애플 캘린더식 주간 줄. 선택 = 강조색 원, 오늘 = 빨간 숫자 (오늘을 선택하면 빨간 원) */
 .daychips {
   display: grid;
   grid-template-columns: repeat(var(--n), 1fr);
@@ -507,7 +512,7 @@ button {
 
 .daychip.on .num {
   color: var(--crust);
-  background: var(--text);
+  background: var(--accent);
 }
 
 .daychip.on.today .num {

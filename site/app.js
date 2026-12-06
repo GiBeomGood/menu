@@ -199,6 +199,24 @@ async function renderWeek(now) {
 }
 
 // ---------------------------------------------------------------- 그리기
+/** 화면 구조가 같으면 세그먼트([data-seg])는 그 자리에서 값만 바꾸고 나머지만 갈아끼운다.
+ *  같은 요소가 남아 있어야 선택 표시가 CSS transition으로 부드럽게 미끄러진다. */
+function patch(html) {
+  const tpl = document.createElement("template");
+  tpl.innerHTML = html;
+  const fresh = [...tpl.content.children];
+  const old = [...view.children];
+  const same =
+    fresh.length === old.length && fresh.every((f, i) => (f.dataset.seg ?? "") === (old[i].dataset.seg ?? ""));
+  if (!same) return view.replaceChildren(...fresh);
+  fresh.forEach((f, i) => {
+    if (!f.dataset.seg) return old[i].replaceWith(f);
+    old[i].style.cssText = f.style.cssText;
+    const btns = f.querySelectorAll("button");
+    old[i].querySelectorAll("button").forEach((b, j) => (b.className = btns[j].className));
+  });
+}
+
 const view = document.getElementById("view");
 const tabs = document.getElementById("tabs");
 
@@ -207,20 +225,7 @@ async function render({ scroll = false } = {}) {
   tabs.innerHTML = [["day", "일간"], ...RESTAURANTS.map((r) => [r.id, r.short])]
     .map(([id, label]) => `<button class="tab${state.tab === id ? " on" : ""}" data-tab="${id}">${label}</button>`)
     .join("");
-  const html = state.tab === "day" ? await renderDay(now) : await renderWeek(now);
-  // 세그먼트 선택 표시(thumb)가 미끄러지게: 새로 그리기 전 위치에서 시작해 새 위치로 이동
-  const prev = {};
-  for (const el of view.querySelectorAll("[data-seg]")) prev[el.dataset.seg] = el.style.getPropertyValue("--i");
-  view.innerHTML = html;
-  for (const el of view.querySelectorAll("[data-seg]")) {
-    const from = prev[el.dataset.seg];
-    const to = el.style.getPropertyValue("--i");
-    if (from && from !== to) {
-      el.style.setProperty("--i", from);
-      el.offsetWidth; // 강제로 한 번 그려서 시작 위치를 확정
-      el.style.setProperty("--i", to);
-    }
-  }
+  patch(state.tab === "day" ? await renderDay(now) : await renderWeek(now));
   // 데스크톱 주간: 오늘 칸이 보이게 가로 스크롤
   const todayCol = scroll && state.tab !== "day" && document.getElementById(`d-${iso(now)}`);
   if (todayCol) todayCol.scrollIntoView({ block: "nearest", inline: "nearest" });

@@ -5,7 +5,15 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const root = new URL("..", import.meta.url);
-const els = { view: { innerHTML: "", querySelectorAll: () => [] }, tabs: { innerHTML: "" } };
+// view는 항상 '구조가 다름' 경로(통째로 교체)를 타도록: children은 비어 있고, 교체 시 innerHTML에 기록
+const els = {
+  view: {
+    innerHTML: "",
+    children: [],
+    replaceChildren: (...n) => (els.view.innerHTML = n.map((x) => x.html).join("")),
+  },
+  tabs: { innerHTML: "" },
+};
 let click;
 let onResize;
 let wide = false; // false = 모바일 폭
@@ -13,6 +21,11 @@ let wide = false; // false = 모바일 폭
 globalThis.document = {
   addEventListener: (ev, fn) => ev === "click" && (click = fn),
   getElementById: (id) => els[id] ?? null,
+  createElement: () => {
+    const tpl = { content: { children: [] } };
+    Object.defineProperty(tpl, "innerHTML", { set: (h) => (tpl.content.children = [{ html: h, dataset: {} }]) });
+    return tpl;
+  },
 };
 globalThis.window = { scrollTo() {} };
 globalThis.matchMedia = () => ({
