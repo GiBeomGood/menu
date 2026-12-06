@@ -262,19 +262,11 @@ button {
   gap: 8px;
 }
 
-/* 식당 이름 색 = 상태: 운영 중 초록, 운영 안 함/종료 회색 */
+/* 이름 = 어느 식당인지(항상 강조색), 배지 = 지금 상태, 카드 흐림 = 이용 불가(운영 안 함·종료) */
 .card-name {
   font-size: 18px;
   font-weight: 700;
-}
-
-.card[data-kind="open"] .card-name {
-  color: var(--green);
-}
-
-.card[data-kind="closed"] .card-name,
-.card[data-kind="done"] .card-name {
-  color: var(--overlay1);
+  color: var(--accent);
 }
 
 .badge {
