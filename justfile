@@ -6,10 +6,11 @@ export PYTHONUTF8 := "1"
 default:
     @just --list
 
-# raw/*.xlsx → data/ 생성 + 포맷 검사
+# raw/*.xlsx → data/ 생성 + 포맷·로직 검사
 build:
     uv run build.py
     npx prettier --check .
+    node --test
 
 # 전체 포맷 적용
 fmt:
