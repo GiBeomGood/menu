@@ -3,5 +3,8 @@ __pycache__/
 *.pyc
 node_modules/
 
-# 원본 엑셀은 비공개: 로컬에서만 빌드
-raw/
+# 원본 엑셀은 비공개: 로컬에서만 빌드 (폴더는 .gitkeep으로 유지)
+raw/*
+!raw/.gitkeep
+
+.DS_Store
