@@ -80,3 +80,14 @@ test("defaultView: 식당 하나 기준", () => {
   assert.deepEqual(defaultView(at("2026-12-01", "13:10"), [faculty]), { date: "2026-12-01", meal: "dinner" });
   assert.equal(defaultView(at("2026-12-04", "19:30"), [student]), undefined); // 금 저녁 이후 → 주말 휴무
 });
+
+test("휴무 기간: 양끝 포함, 다음 날부터 정상 운영", () => {
+  const now = at("2026-12-30", "12:00");
+  assert.equal(hoursFor(student, "2026-12-18", "lunch")?.[0], "11:00");
+  assert.equal(hoursFor(student, "2026-12-21", "lunch"), null);
+  assert.equal(hoursFor(student, "2027-02-19", "dinner"), null);
+  assert.equal(hoursFor(student, "2027-02-22", "lunch")?.[0], "11:00");
+  assert.deepEqual(status(student, "2026-12-30", "lunch", now), { kind: "holiday", label: "휴무" });
+  assert.equal(status(student, "2027-02-21", "lunch", now).kind, "holiday");
+  assert.equal(status(faculty, "2026-12-30", "lunch", now).kind, "open");
+});

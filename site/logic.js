@@ -5,6 +5,7 @@ export const MEAL_NAME = { breakfast: "아침", lunch: "점심", dinner: "저녁
 const WEEKDAY = "일월화수목금토";
 
 // 운영시간 (하드코딩). weekend: 주말 운영 여부, weekendHours: 주말에만 다른 시간
+// closed: 휴무 기간 [시작일, 종료일] (양끝 포함). 지난 기간은 지우지 말고 아래에 추가
 export const RESTAURANTS = [
   {
     id: "student",
@@ -12,6 +13,9 @@ export const RESTAURANTS = [
     short: "학생",
     weekend: false,
     hours: { lunch: ["11:00", "13:30"], dinner: ["17:00", "19:00"] },
+    closed: [
+      ["2026-12-21", "2027-02-21"], // 동계
+    ],
   },
   {
     id: "faculty",
@@ -57,10 +61,14 @@ const nowMin = (now) => now.getHours() * 60 + now.getMinutes();
 export const range = (h) => `${h[0]}–${h[1]}`; // en dash
 
 // ---------------------------------------------------------------- 운영시간
+/** 그 날짜가 속한 휴무 기간 [시작일, 종료일], 없으면 undefined */
+export const closureOn = (r, date) => r.closed?.find(([from, to]) => from <= date && date <= to);
+export const period = ([from, to]) => `${monthDay(from)} – ${monthDay(to)}`;
+
 /** 해당 날짜·끼니의 [시작, 끝] 또는 운영 안 하면 null */
 export function hoursFor(r, date, meal) {
   const weekend = isWeekend(date);
-  if (weekend && !r.weekend) return null;
+  if (closureOn(r, date) || (weekend && !r.weekend)) return null;
   return (weekend && r.weekendHours?.[meal]) || r.hours[meal] || null;
 }
 
@@ -88,8 +96,9 @@ export function defaultView(now, rs = RESTAURANTS) {
   }
 }
 
-/** 카드 상태: closed(운영 안 함) | soon | open | done | other(오늘이 아님) */
+/** 카드 상태: holiday(휴무 기간) | closed(운영 안 함) | soon | open | done | other(오늘이 아님) */
 export function status(r, date, meal, now) {
+  if (closureOn(r, date)) return { kind: "holiday", label: "휴무" };
   const h = hoursFor(r, date, meal);
   if (!h) return { kind: "closed", label: "운영 안 함" };
   if (date !== iso(now)) return { kind: "other", label: "" };

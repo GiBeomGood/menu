@@ -242,6 +242,7 @@ button {
 }
 
 .card[data-kind="closed"],
+.card[data-kind="holiday"],
 .card[data-kind="done"] {
   opacity: 0.55;
 }
@@ -277,6 +278,11 @@ button {
 .b-soon {
   color: var(--yellow);
   background: color-mix(in srgb, var(--yellow) 14%, transparent);
+}
+
+.b-holiday {
+  color: var(--red);
+  background: color-mix(in srgb, var(--red) 16%, transparent);
 }
 
 .meta {
@@ -371,6 +377,10 @@ button {
   margin: 0;
   padding: 32px;
   text-align: center;
+}
+
+.empty.pad p {
+  margin-top: 8px;
 }
 
 /* ---------------------------------------------------------------- 주간 */

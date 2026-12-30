@@ -115,3 +115,18 @@ test("주간 '지금' 표시는 그 식당 기준: 교직원 점심(13:00 종료
   assert.equal(nows.length, 1);
   assert.match(nows[0], /저녁/);
 });
+
+test("휴무 기간: 일간은 배지·기간, 주간은 안내만", async () => {
+  wide = false;
+  await press({ tab: "day" });
+  await press({ day: "2026-12-30" });
+  assert.match(text(), /학생식당 휴무 12월 21일 – 2월 21일/);
+  await press({ tab: "student" });
+  assert.match(text(), /휴무 12월 21일 – 2월 21일/);
+  assert.doesNotMatch(els.view.innerHTML, /class="info"|class="day glass|식단 정보가 없습니다/);
+  wide = true;
+  onResize();
+  await tick();
+  assert.match(text(), /휴무 12월 21일 – 2월 21일/);
+  assert.doesNotMatch(els.view.innerHTML, /class="week"/);
+});

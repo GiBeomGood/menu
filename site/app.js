@@ -3,6 +3,7 @@ import {
   MEAL_NAME,
   RESTAURANTS,
   addDays,
+  closureOn,
   dataPath,
   defaultView,
   hoursFor,
@@ -11,6 +12,7 @@ import {
   openDay,
   parseISO,
   parseItem,
+  period,
   range,
   priceLabel,
   status,
@@ -109,7 +111,9 @@ async function renderDay(now) {
     const meta = [h && range(h), m && priceLabel(data.price[meal], m.tags), m?.kcal && `${m.kcal} kcal`]
       .filter(Boolean)
       .join(" · ");
-    const body = !h ? "" : m ? mealBody(m) : `<div class="empty">식단 정보 없음</div>`;
+    const off = closureOn(r, date);
+    const none = `<div class="empty">식단 정보 없음</div>`;
+    const body = off ? `<div class="empty">${period(off)}</div>` : !h ? "" : m ? mealBody(m) : none;
     const badge = st.label ? `<span class="badge b-${st.kind}">${st.label}</span>` : "";
     return `
       <section class="card glass" data-kind="${st.kind}">
@@ -151,8 +155,14 @@ async function renderWeek(now) {
       const tags = chipSpans(m?.tags);
       const side = m?.kcal ? `${m.kcal} kcal` : h ? range(h) : "";
       const head = `<div class="meal-head"><b>${MEAL_NAME[k]}</b>${tags}<span class="dim">${side}</span></div>`;
-      return `<div class="meal${now_}">${head}${m ? mealBody(m, false) : `<div class="empty">정보 없음</div>`}</div>`;
+      const none = `<div class="empty">${closureOn(r, d) ? "휴무" : "정보 없음"}</div>`;
+      return `<div class="meal${now_}">${head}${m ? mealBody(m, false) : none}</div>`;
     });
+
+  // 한 주 내내 휴무면 운영시간·식단 대신 휴무 안내만
+  const off = days.every((d) => closureOn(r, d)) && closureOn(r, mon);
+  const notice =
+    off && `<div class="empty glass pad"><span class="badge b-holiday">휴무</span><p>${period(off)}</p></div>`;
 
   const info = meals
     .map((k) => {
@@ -180,8 +190,8 @@ async function renderWeek(now) {
       ${weekBar}
       ${jump("today", "오늘 메뉴로 이동", d === homeDate)}
       <div class="daychips glass" style="--n: ${days.length}">${chipsRow}</div>
-      <div class="info">${info}</div>
-      ${data ? `<section class="day glass"><div class="day-head">${dayLabel(d)}</div>${blocks(d).join("")}</section>` : none}`;
+      ${off ? notice : `<div class="info">${info}</div>`}
+      ${off ? "" : data ? `<section class="day glass"><div class="day-head">${dayLabel(d)}</div>${blocks(d).join("")}</section>` : none}`;
   }
 
   const cols = days.map((d) => {
@@ -198,8 +208,8 @@ async function renderWeek(now) {
   return `
     ${weekBar}
     ${jump("today", "이번 주로 이동", mon === weekStart(homeDate))}
-    <div class="info">${info}</div>
-    ${data ? `<div class="week" style="--n: ${days.length}; --rows: ${meals.length + 1}">${cols.join("")}</div>` : none}`;
+    ${off ? "" : `<div class="info">${info}</div>`}
+    ${off ? notice : data ? `<div class="week" style="--n: ${days.length}; --rows: ${meals.length + 1}">${cols.join("")}</div>` : none}`;
 }
 
 // ---------------------------------------------------------------- 그리기
