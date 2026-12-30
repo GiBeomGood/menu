@@ -151,6 +151,9 @@ def extract(path: Path) -> Week:
                 warnings.append(f"{where}: 빈 칸 (휴무?)")
                 continue
             k = [i for i, (*_, v) in enumerate(found) if _is_kcal(v)]
+            if not k and len(found) == 1:  # 메뉴 없이 문구 하나뿐 (공휴일 표기 등) → 휴무
+                warnings.append(f"{where}: 문구 {found[0][2]!r}만 있음 (휴무?)")
+                continue
             if len(k) != 1:
                 raise ValueError(f"{where}: kcal 칸이 {len(k)}개")
             texts = [str(v) for *_, v in found]
